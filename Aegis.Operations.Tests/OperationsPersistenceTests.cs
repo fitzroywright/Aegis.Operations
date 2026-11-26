@@ -98,7 +98,9 @@ public sealed class OperationsPersistenceTests : IDisposable
         string marker = Path.Combine(destination, "existing");
         await File.WriteAllTextAsync(marker, "keep");
 
-        await Assert.ThrowsAnyAsync<IOException>(() => store.SaveAsync("application-logs", new[] { "new" }, CancellationToken.None));
+        var exception = await Record.ExceptionAsync(() => store.SaveAsync("application-logs", new[] { "new" }, CancellationToken.None));
+        Assert.True(exception is IOException || (OperatingSystem.IsWindows() && exception is UnauthorizedAccessException),
+            $"Expected a file promotion failure, got {exception}.");
 
         Assert.Equal("keep", await File.ReadAllTextAsync(marker));
         Assert.Empty(Directory.GetFiles(_root, "*.json.tmp-*"));
@@ -153,7 +155,10 @@ public sealed class OperationsPersistenceTests : IDisposable
         public string Value => read();
     }
 
-    public void Dispose() => Directory.Delete(_root, true);
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+    }
 }
 
 [CollectionDefinition("Operations persistence console", DisableParallelization = true)]
