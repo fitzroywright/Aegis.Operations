@@ -28,8 +28,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Validate PowerShell scripts offline
-        shell: ${{ matrix.shell }}
+      - name: Validate Windows PowerShell 5.1 offline
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: ./tests/PowerShell-Compatibility.Tests.ps1 -ExpectedPlatform Windows
+      - name: Validate PowerShell 7 offline
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
         run: ./tests/PowerShell-Compatibility.Tests.ps1 -ExpectedPlatform ${{ matrix.platform }}
 
   build:
