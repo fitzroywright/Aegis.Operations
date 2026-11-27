@@ -51,7 +51,7 @@ function Assert-StudioSourceBaseline {
             $failures.Add("$($entry.Key): required source checkout is unavailable")
             continue
         }
-        $dirty = (& git -C $repository status --porcelain --untracked-files=no) -join "`n"
+        $dirty = (& git -c core.longpaths=true -C $repository status --porcelain --untracked-files=no) -join "`n"
         if ($LASTEXITCODE -ne 0) {
             $failures.Add("$($entry.Key): required source checkout is unavailable")
             continue
@@ -87,7 +87,8 @@ function Remove-StudioPinnedDependencies {
     param([Parameter(Mandatory)]$Dependencies)
     $PSNativeCommandUseErrorActionPreference = $false
     foreach ($entry in $Dependencies.Worktrees) {
-        & git -C $entry.Repository worktree remove --force $entry.Path | Out-Host
+        # Windows publish outputs can exceed the default Git for Windows path limit.
+        & git -c core.longpaths=true -C $entry.Repository worktree remove --force $entry.Path | Out-Host
         if ($LASTEXITCODE -ne 0) { Write-Warning "Could not clean generated pinned worktree: $($entry.Path)" }
     }
     if (Test-Path -LiteralPath $Dependencies.Solution) { Remove-Item -LiteralPath $Dependencies.Solution }
@@ -116,7 +117,7 @@ function New-StudioPinnedDependencies {
             & git -C $repository merge-base --is-ancestor $entry.Value HEAD
             if ($LASTEXITCODE -ne 0) { throw "The approved pin is not merged in authoritative main: $($entry.Key)" }
             $path = Join-Path $commonRoot $entry.Key
-            & git -C $repository worktree add --detach $path $entry.Value | Out-Host
+            & git -c core.longpaths=true -C $repository worktree add --detach $path $entry.Value | Out-Host
             $addExitCode = $LASTEXITCODE
             # A failed checkout hook can leave the new worktree registered.
             if ($addExitCode -eq 0 -or (Test-Path -LiteralPath (Join-Path $path ".git"))) {

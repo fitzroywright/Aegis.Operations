@@ -61,6 +61,7 @@ try {
         $repository = Join-Path $root "Common/$library"
         New-Item -ItemType Directory -Path $repository | Out-Null
         Invoke-TestGit $repository @("init", "--quiet", "-b", "main")
+        Invoke-TestGit $repository @("config", "core.longpaths", "false")
         $repositories[$library] = $repository
         $pins[$library] = Add-TestCommit $repository "reviewed source"
         $heads[$library] = Add-TestCommit $repository "later main source"
@@ -139,6 +140,11 @@ $DeployAttempts.Add($CommonRoot)
 if ($Applications -ne "studio" -or -not (Test-Path -LiteralPath (Join-Path $CommonRoot "Common.Security/.git"))) {
     throw "Stub deployment did not receive verified worktrees."
 }
+# Reproduce deep publish outputs that Git for Windows cannot delete by default.
+$securityCheckout = Join-Path $CommonRoot "Common.Security"
+$publishOutput = [IO.Path]::Combine($securityCheckout, "bin", ("a" * 100), ("b" * 100))
+[IO.Directory]::CreateDirectory($publishOutput) | Out-Null
+[IO.File]::WriteAllText([IO.Path]::Combine($publishOutput, "published.txt"), "Generated Studio publish output")
 if ($FailDeployment) { throw "Simulated deployment failure" }
 '@
     function dotnet {
