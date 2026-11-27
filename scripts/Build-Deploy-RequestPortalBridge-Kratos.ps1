@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [uri]$BridgeBaseUrl,
-    [string]$Root = $(if ($IsWindows) { 'D:\Projects' } else { Join-Path $HOME 'Projects' }),
+    [string]$Root,
     [string]$HostName = 'kratos',
     [string]$UserName = 'fwright@fftpj.local',
     [string]$IdentityFile,
@@ -15,6 +15,11 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'PowerShell-Compatibility.ps1')
+if (-not $PSBoundParameters.ContainsKey('Root')) {
+    $Root = Get-AegisDefaultProjectsRoot
+}
 
 function Invoke-Native {
     param([string]$FilePath, [string[]]$Arguments)
@@ -96,7 +101,8 @@ if ($IdentityFile) { $sshArguments += @('-i', $IdentityFile) }
 # Ordinary deployments remain noninteractive; never attempt to bypass sudo.
 Write-Host 'Checking Kratos bridge deployment authorization...' -ForegroundColor DarkCyan
 $permissionProbe = 'test -x /usr/local/sbin/aegis-deploy-requestportal-bridge && sudo -n /usr/local/sbin/aegis-deploy-requestportal-bridge --help >/dev/null'
-$identityProbe = 'printf "Remote Linux user: "; id -un; printf "Remote sudo authorization: "; sudo -n -l /usr/local/sbin/aegis-deploy-requestportal-bridge 2>&1'
+# Use shell single quotes so legacy PowerShell native argument passing preserves them.
+$identityProbe = "printf 'Remote Linux user: '; id -un; printf 'Remote sudo authorization: '; sudo -n -l /usr/local/sbin/aegis-deploy-requestportal-bridge 2>&1"
 & ssh @sshArguments -l $UserName $HostName $identityProbe
 if ($LASTEXITCODE -ne 0) {
     throw "Unable to inspect remote SSH identity and sudo policy. Check the SSH user selection and effective sudoers rule."
@@ -131,7 +137,8 @@ if ($installedHash -ne $localHash) {
             "test `$(sha256sum $qFile | cut -d ' ' -f 1) = $qHash",
             'target=/usr/local/sbin/aegis-deploy-requestportal-bridge',
             'stamp=$(date +%Y%m%d-%H%M%S)',
-            'sudo cp -p "$target" "$target.backup-$stamp"',
+            # target is a fixed path and stamp contains only digits and a hyphen.
+            'sudo cp -p $target $target.backup-$stamp',
             "sudo install -o root -g root -m 0755 $qFile /usr/local/sbin/aegis-deploy-requestportal-bridge",
             "test `$(sha256sum /usr/local/sbin/aegis-deploy-requestportal-bridge | cut -d ' ' -f 1) = $qHash"
         )

@@ -8,6 +8,30 @@ permissions:
   statuses: write
 
 jobs:
+  powershell-compatibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            shell: powershell
+            platform: Windows
+          - os: windows-latest
+            shell: pwsh
+            platform: Windows
+          - os: macos-latest
+            shell: pwsh
+            platform: macOS
+          - os: ubuntu-latest
+            shell: pwsh
+            platform: Linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PowerShell scripts offline
+        shell: ${{ matrix.shell }}
+        run: ./tests/PowerShell-Compatibility.Tests.ps1 -ExpectedPlatform ${{ matrix.platform }}
+
   build:
     runs-on: ubuntu-latest
     steps:

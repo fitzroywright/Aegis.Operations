@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Root = $(if ($IsWindows) { "D:\Projects" } else { Join-Path $HOME "Projects" }),
+    [string]$Root,
     [string]$HostName = "kratos",
     [string]$UserName = "fwright@fftpj.local",
     [string]$IdentityFile,
@@ -13,6 +13,11 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot "PowerShell-Compatibility.ps1")
+if (-not $PSBoundParameters.ContainsKey("Root")) {
+    $Root = Get-AegisDefaultProjectsRoot
+}
 
 function Invoke-Native {
     param(
@@ -209,7 +214,7 @@ try {
     Write-Host " RESTORE RequestPortal" -ForegroundColor Yellow
     Write-Host "====================================================" -ForegroundColor Yellow
     Invoke-Native "dotnet" @(
-        "restore", ".\RequestPortal.slnx",
+        "restore", $requestPortalSolution,
         "--disable-parallel",
         "-m:1",
         "/nodeReuse:false",
@@ -223,7 +228,7 @@ try {
     Write-Host " BUILD RequestPortal" -ForegroundColor Yellow
     Write-Host "====================================================" -ForegroundColor Yellow
     Invoke-Native "dotnet" @(
-        "build", ".\RequestPortal.slnx",
+        "build", $requestPortalSolution,
         "--no-restore",
         "--configuration", "Release",
         "-m:1",
@@ -238,7 +243,7 @@ try {
         Write-Host " TEST RequestPortal" -ForegroundColor Yellow
         Write-Host "====================================================" -ForegroundColor Yellow
         Invoke-Native "dotnet" @(
-            "test", ".\RequestPortal.slnx",
+            "test", $requestPortalSolution,
             "--no-restore",
             "--configuration", "Release",
             "-m:1",

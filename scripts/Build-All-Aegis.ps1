@@ -199,21 +199,21 @@ function Build-Project {
 }
 
 $projects = @(
-    @{ Name = "Common.Diagnostics";  Path = "$Root\Common\Common.Diagnostics";  Build = ".\Common.Diagnostics.csproj"; Test = ".\Common.Diagnostics.UnitTests\Common.Diagnostics.UnitTests.csproj" },
-    @{ Name = "Common.Messaging";    Path = "$Root\Common\Common.Messaging";    Build = ".\Common.Messaging.csproj";   Test = ".\Common.Messaging.UnitTests\Common.Messaging.UnitTests.csproj"; RequiresCommonMessagingPostgres = $true },
-    @{ Name = "Common.Registration"; Path = "$Root\Common\Common.Registration"; Build = ".\Common.Registration.csproj"; Test = ".\Common.Registration.Tests\Common.Registration.Tests.csproj" },
-    @{ Name = "Common.Secrets";      Path = "$Root\Common\Common.Secrets";      Build = ".\Common.Secrets.slnx";       Test = ".\Common.Secrets.slnx" },
-    @{ Name = "Common.Security";     Path = "$Root\Common\Common.Security";     Build = ".\Common.Security.slnx";      Test = ".\Common.Security.slnx" },
-    @{ Name = "Common.Storage";      Path = "$Root\Common\Common.Storage";      Build = ".\Common.Storage.slnx";       Test = ".\Common.Storage.slnx" },
-    @{ Name = "Aegis.Configuration"; Path = "$Root\Aegis.Configuration";        Build = ".\Aegis.Configuration.slnx";  Test = ".\Aegis.Configuration.slnx" },
-    @{ Name = "Aegis.Diagnostics";   Path = "$Root\Aegis.Diagnostics";          Build = ".\Aegis.Diagnostics.slnx";    Test = ".\Aegis.Diagnostics.slnx" },
-    @{ Name = "Aegis.Operations";    Path = "$Root\Aegis.Operations";           Build = ".\Aegis.Operations.slnx";     Test = ".\Aegis.Operations.slnx" },
-    @{ Name = "Aegis.Hello";         Path = "$Root\Aegis.Hello";                Build = ".\Aegis.Hello.slnx";          Test = ".\Aegis.Hello.slnx" },
-    @{ Name = "Aegis.Cafeteria";     Path = "$Root\Aegis.Cafeteria";            Build = ".\Aegis.Cafeteria.slnx";      Test = ".\Aegis.Cafeteria.slnx" },
-    @{ Name = "Aegis.Studio";        Path = "$Root\Aegis.Studio";               Build = ".\Aegis.Studio.slnx";         Test = ".\Aegis.Studio.slnx" },
-    @{ Name = "RequestPortal";       Path = "$Root\RequestPortal";              Build = ".\RequestPortal.slnx";        Test = ".\RequestPortal.slnx" },
-    @{ Name = "Aegis.SensorNetwork"; Path = "$Root\Aegis.SensorNetwork";        Build = ".\Aegis.SensorNetwork.slnx";  Test = ".\Aegis.SensorNetwork.slnx"; UsesFfpManagerTest = $true },
-    @{ Name = "Ebolito";             Path = "$Root\Ebolito";                    Build = ".\Ebolito.slnx";              Test = ".\Ebolito.slnx" }
+    @{ Name = "Common.Diagnostics";  Path = "$Root\Common\Common.Diagnostics";  Build = "./Common.Diagnostics.csproj"; Test = "./Common.Diagnostics.UnitTests/Common.Diagnostics.UnitTests.csproj" },
+    @{ Name = "Common.Messaging";    Path = "$Root\Common\Common.Messaging";    Build = "./Common.Messaging.csproj";   Test = "./Common.Messaging.UnitTests/Common.Messaging.UnitTests.csproj"; RequiresCommonMessagingPostgres = $true },
+    @{ Name = "Common.Registration"; Path = "$Root\Common\Common.Registration"; Build = "./Common.Registration.csproj"; Test = "./Common.Registration.Tests/Common.Registration.Tests.csproj" },
+    @{ Name = "Common.Secrets";      Path = "$Root\Common\Common.Secrets";      Build = "./Common.Secrets.slnx";       Test = "./Common.Secrets.slnx" },
+    @{ Name = "Common.Security";     Path = "$Root\Common\Common.Security";     Build = "./Common.Security.slnx";      Test = "./Common.Security.slnx" },
+    @{ Name = "Common.Storage";      Path = "$Root\Common\Common.Storage";      Build = "./Common.Storage.slnx";       Test = "./Common.Storage.slnx" },
+    @{ Name = "Aegis.Configuration"; Path = "$Root\Aegis.Configuration";        Build = "./Aegis.Configuration.slnx";  Test = "./Aegis.Configuration.slnx" },
+    @{ Name = "Aegis.Diagnostics";   Path = "$Root\Aegis.Diagnostics";          Build = "./Aegis.Diagnostics.slnx";    Test = "./Aegis.Diagnostics.slnx" },
+    @{ Name = "Aegis.Operations";    Path = "$Root\Aegis.Operations";           Build = "./Aegis.Operations.slnx";     Test = "./Aegis.Operations.slnx" },
+    @{ Name = "Aegis.Hello";         Path = "$Root\Aegis.Hello";                Build = "./Aegis.Hello.slnx";          Test = "./Aegis.Hello.slnx" },
+    @{ Name = "Aegis.Cafeteria";     Path = "$Root\Aegis.Cafeteria";            Build = "./Aegis.Cafeteria.slnx";      Test = "./Aegis.Cafeteria.slnx" },
+    @{ Name = "Aegis.Studio";        Path = "$Root\Aegis.Studio";               Build = "./Aegis.Studio.slnx";         Test = "./Aegis.Studio.slnx" },
+    @{ Name = "RequestPortal";       Path = "$Root\RequestPortal";              Build = "./RequestPortal.slnx";        Test = "./RequestPortal.slnx" },
+    @{ Name = "Aegis.SensorNetwork"; Path = "$Root\Aegis.SensorNetwork";        Build = "./Aegis.SensorNetwork.slnx";  Test = "./Aegis.SensorNetwork.slnx"; UsesFfpManagerTest = $true },
+    @{ Name = "Ebolito";             Path = "$Root\Ebolito";                    Build = "./Ebolito.slnx";              Test = "./Ebolito.slnx" }
 )
 
 if ($ControlPlaneOnly) {

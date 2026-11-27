@@ -11,6 +11,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot "PowerShell-Compatibility.ps1")
+
 function Invoke-Native {
     param(
         [Parameter(Mandatory = $true)][string]$FilePath,
@@ -37,9 +39,10 @@ if (-not (Test-Path $deployScript)) {
 }
 
 $node = Get-Command node -ErrorAction SilentlyContinue
-$npm = Get-Command npm -ErrorAction SilentlyContinue
+$npmCommand = if ((Get-AegisPlatform) -eq "Windows") { "npm.cmd" } else { "npm" }
+$npm = Get-Command $npmCommand -ErrorAction SilentlyContinue
 if (-not $node -or -not $npm) {
-    throw "Install Node.js 24+ on the Mac and ensure node and npm are on PATH."
+    throw "Install Node.js 24+ and ensure node and npm are on PATH."
 }
 $nodeVersionText = (& $node.Source --version).Trim()
 if ($LASTEXITCODE -ne 0 -or $nodeVersionText -notmatch '^v(\d+)\.') {
@@ -56,7 +59,7 @@ try {
     Invoke-Native $npm.Source @("install", "--no-audit", "--no-fund")
 
     Write-Host ""
-    Write-Host "Running Bryan's Public Site tests on this Mac..." -ForegroundColor Cyan
+    Write-Host "Running Bryan's Public Site tests locally..." -ForegroundColor Cyan
     Invoke-Native $npm.Source @("test")
 
     Write-Host ""
