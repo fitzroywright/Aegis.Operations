@@ -164,9 +164,11 @@ if (-not (Test-Path $serverDeployScript)) {
     throw "Missing Kratos server deployer: $serverDeployScript"
 }
 Copy-Item -Force $serverDeployScript (Join-Path $bundleRoot "Deploy-Kratos-Server.sh")
-Copy-Item -Force (Join-Path $PSScriptRoot "Studio-Demo-Cutover.py") (Join-Path $bundleRoot "Studio-Demo-Cutover.py")
 
 try {
+    if ($StudioDemoCutoverDirectory) {
+        Copy-Item -Force (Join-Path $PSScriptRoot "Studio-Demo-Cutover.py") (Join-Path $bundleRoot "Studio-Demo-Cutover.py")
+    }
     foreach ($app in $Applications) {
         $definition = $definitions[$app]
         if (-not $definition) { throw "Unsupported application: $app" }

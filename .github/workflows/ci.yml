@@ -36,6 +36,14 @@ jobs:
         if: matrix.shell == 'pwsh'
         shell: pwsh
         run: ./tests/PowerShell-Compatibility.Tests.ps1 -ExpectedPlatform ${{ matrix.platform }}
+      - uses: actions/setup-dotnet@v4
+        if: matrix.shell == 'pwsh'
+        with:
+          dotnet-version: 10.0.x
+      - name: Test Studio source pins and deployment cleanup
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: ./tests/StudioPinnedDependencies.Tests.ps1
 
   build:
     runs-on: ubuntu-latest

@@ -87,6 +87,9 @@ try {
     }
     Assert-True ($capture.RemoteCommand.Contains("--apps 'requestportal,cafeteria'")) 'Incorrect deployment selection.'
 
+    & $deploy @deployArgs -Applications Studio
+    Assert-True ($capture.ArchiveEntries -notcontains './Studio-Demo-Cutover.py') 'Standard Studio deployment included the optional Python helper.'
+
     $studio = Join-Path $fixture 'Aegis.Studio'
     & git -C $studio init --quiet
     Assert-True ($LASTEXITCODE -eq 0) 'Could not initialize Studio fixture.'
@@ -107,6 +110,7 @@ try {
     }
 
     & $deploy @deployArgs -Applications Studio -StudioDemoCutoverDirectory $cutover
+    Assert-True ($capture.ArchiveEntries -contains './Studio-Demo-Cutover.py') 'Missing required Demo cutover helper.'
     Assert-True ($capture.RemoteCommand.Contains("--apps 'studio' --studio-demo-cutover")) 'Missing Studio-only cutover invocation.'
     Assert-True ($capture.RemoteCommand.Contains('umask 077') -and $capture.RemoteCommand.Contains('tar --no-same-permissions')) 'Remote extraction must apply the owner-only umask.'
     Assert-True ($capture.PlanBytes[0] -eq 0x7B) 'Expected UTF-8 JSON without a BOM.'

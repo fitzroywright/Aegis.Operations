@@ -1,11 +1,13 @@
 # Studio dependency and deployment isolation
 
-`Build-Deploy-Studio-Kratos.ps1` remains the Studio deployment entry point.
-It first synchronizes clean authoritative main checkouts and rejects operator
+`Build-Deploy-Studio-Kratos.ps1` runs on Windows, Linux and macOS with PowerShell 7,
+Git, .NET SDK 10 or later, tar, and OpenSSH (ssh and scp). It checks the prerequisites
+before synchronizing clean checkouts with `origin/main` and rejecting operator
 changes. It then prepares temporary detached Common worktrees from Studio's
 `security-baseline.json`. Every pin must be an ancestor of authoritative main;
-unmerged coordinated dependencies block deployment. The shared baseline verifier
-must pass before restore/build/test/publish.
+unmerged coordinated dependencies block deployment. The PowerShell baseline
+verifier requires every checkout's HEAD to match its manifest pin and rejects
+tracked modifications before restore, build, test and publish.
 
 The pinned `CommonRoot` flows through restore, build, test and the existing
 `Deploy-Kratos.ps1` fresh publish. A main branch advancing beyond an approved pin
@@ -24,14 +26,13 @@ Local verification:
 
 ```sh
 python3 tests/StudioDeploymentScopeTests.py
-python3 tests/StudioPinnedDependenciesTests.py
+pwsh -NoProfile -File tests/StudioPinnedDependencies.Tests.ps1
 ```
 
-The pin test discovers the baseline verifier in the normal sibling Common
-layout, or accepts `STUDIO_SECURITY_BASELINE_VERIFIER`. It uses disposable Git
-repositories to verify exact pinned source selection, unchanged original main
-checkouts, cleanup and rejection of an unmerged/unavailable pin. Neither test
-invokes a deployment. PowerShell parser validation and `bash -n` also pass.
+The pin tests use disposable Git repositories. They exercise exact source
+selection, wrong revisions, missing dependencies, and staged and unstaged
+changes, then verify that temporary directories and Git worktree registrations
+are removed after both successful and failed simulated deployments.
 
 Source approval, merges and application cutover remain separate gates. These
 changes do not authorize deployment, live database writes or service restarts.
@@ -47,7 +48,7 @@ administrators and identifies the reviewed database, previous package, base
 environment and service context. The bundle binds maintenance to its published
 source SHA. Protected archives and remote staging use owner-only permissions.
 
-The server verifies the prior context, takes package/configuration backups, stops
+The optional Demo cutover requires Python 3 on Kratos. The server verifies the prior context, takes package/configuration backups, stops
 Studio, preserves current runtime directories, promotes the complete bundle and
 installs a separate Demo environment/drop-in without rewriting existing provider
 credentials or operator drop-ins. The Python hook runs package-version checking,
@@ -65,7 +66,7 @@ directory. Rollback restores the prior package/profile and restarts Studio while
 retaining current runtime files and committed database/audit changes. It never
 restores a stale database over new writes.
 
-Run all three deployment suites (12 tests), PowerShell parser validation and
+Run all three deployment suites, PowerShell parser validation and
 `bash -n scripts/Deploy-Kratos-Server.sh`. `StudioDemoCutoverTests.py` covers the
 stopped-service requirement, target guards, plan-before-apply ordering and
 failure recovery. Its systemd calls are simulated locally; a connected Mac

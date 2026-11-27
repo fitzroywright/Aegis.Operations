@@ -63,13 +63,12 @@ jobs:
           dotnet-version: 11.0.x
       - name: Verify shared source revisions
         run: python3 ../Common/Common.Security/scripts/verify-source-baseline.py security-baseline.json --common-root ../Common
-      - name: Test Studio deployment scope, pins and cutover recovery
+      - name: Test Studio deployment scope and cutover recovery
         run: |
           python3 tests/RequestPortalDirectoryCommissioningTests.py
           python3 tests/RequestPortalStaffIncidentTests.py
           python3 tests/StudioDeploymentScopeTests.py
           python3 tests/StudioDemoCutoverTests.py
-          python3 tests/StudioPinnedDependenciesTests.py
           bash -n scripts/Deploy-Kratos-Server.sh
       - name: Test application security and business regressions
         run: |

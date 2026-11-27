@@ -165,6 +165,10 @@ if [[ "$STUDIO_DEMO_CUTOVER" == true && ( ${#SELECTED[@]} -ne 1 || "${SELECTED[0
   exit 2
 fi
 if [[ "$STUDIO_DEMO_CUTOVER" == true ]]; then
+  if ! command -v python3 >/dev/null || [[ ! -f "$SOURCE_ROOT/../Studio-Demo-Cutover.py" ]]; then
+    echo "ERROR: Studio Demo cutover requires Python 3 and the bundled cutover helper." >&2
+    exit 1
+  fi
   HEALTH_RETRIES=30
 fi
 STAMP="$(date +%Y%m%d-%H%M%S)-$$"

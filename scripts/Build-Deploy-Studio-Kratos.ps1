@@ -1,3 +1,4 @@
+#Requires -Version 7.0
 [CmdletBinding()]
 param(
     [string]$Root,
@@ -13,6 +14,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $false
 
 function Invoke-Native {
     param(
@@ -89,14 +91,18 @@ function Assert-CleanMain {
     Invoke-Native "git" @("switch", "main")
     Invoke-Native "git" @("pull", "--ff-only", "origin", "main")
 
-    $branch = (& git branch --show-current).Trim()
-    if ($LASTEXITCODE -ne 0 -or $branch -ne "main") {
+    $branch = & git branch --show-current
+    if ($LASTEXITCODE -ne 0 -or $branch -cne "main") {
         throw "Repository is not on authoritative main: $Path"
     }
 
-    $sha = (& git rev-parse --short HEAD).Trim()
+    $sha = & git rev-parse --verify HEAD
     if ($LASTEXITCODE -ne 0) { throw "Could not read HEAD for $Path" }
-    Write-Host "Authoritative main: $sha" -ForegroundColor DarkCyan
+    $remoteSha = & git rev-parse --verify refs/remotes/origin/main
+    if ($LASTEXITCODE -ne 0 -or $sha -cne $remoteSha) {
+        throw "Local main does not match origin/main: $Path"
+    }
+    Write-Host "Authoritative main: $($sha.Substring(0, 12))" -ForegroundColor DarkCyan
 }
 
 if ([string]::IsNullOrWhiteSpace($Root)) {
@@ -109,7 +115,7 @@ $Root = (Resolve-Path -LiteralPath $Root).Path
 
 $studioPath = Join-Path $Root "Aegis.Studio"
 $studioSolution = Join-Path $studioPath "Aegis.Studio.slnx"
-$deployScript = Join-Path $Root "Aegis.Operations\scripts\Deploy-Kratos.ps1"
+$deployScript = Join-Path $PSScriptRoot "Deploy-Kratos.ps1"
 
 $dependencies = @(
     @{ Name = "Common.Diagnostics";   Path = Join-Path $Root "Common\Common.Diagnostics" },
@@ -120,6 +126,49 @@ $dependencies = @(
     @{ Name = "Common.Storage";       Path = Join-Path $Root "Common\Common.Storage" },
     @{ Name = "Aegis.Studio";         Path = $studioPath }
 )
+
+$missingCommands = @(foreach ($command in @("git", "dotnet", "tar", "ssh", "scp")) {
+    if (-not (Get-Command $command -CommandType Application -ErrorAction SilentlyContinue)) { $command }
+})
+if ($missingCommands.Count -gt 0) {
+    throw "Missing Studio deployment prerequisites on PATH: $($missingCommands -join ', ')"
+}
+foreach ($dependency in $dependencies) {
+    if (-not (Test-Path -LiteralPath (Join-Path $dependency.Path ".git"))) {
+        throw "Git repository not found: $($dependency.Path)"
+    }
+}
+foreach ($file in @($studioSolution, $deployScript, (Join-Path $PSScriptRoot "Deploy-Kratos-Server.sh"), (Join-Path $PSScriptRoot "Studio-PinnedDependencies.ps1"))) {
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing Studio deployment prerequisite: $file" }
+}
+if ($IdentityFile) {
+    if (-not (Test-Path -LiteralPath $IdentityFile -PathType Leaf)) { throw "SSH identity file not found: $IdentityFile" }
+    $IdentityFile = (Resolve-Path -LiteralPath $IdentityFile).Path
+}
+if ($ExpectedStudioCommit -and $ExpectedStudioCommit -notmatch '\A[a-f0-9]{40}\z') {
+    throw "ExpectedStudioCommit must be a full Git SHA."
+}
+if ($StudioDemoCutoverDirectory) {
+    if (-not $ExpectedStudioCommit) { throw "Demo cutover requires the exact reviewed Studio main commit." }
+    foreach ($file in @("appsettings.Demo.json", "studio-demo.env", "plan.json")) {
+        if (-not (Test-Path -LiteralPath (Join-Path $StudioDemoCutoverDirectory $file) -PathType Leaf)) {
+            throw "Protected Demo cutover input is missing."
+        }
+    }
+    $StudioDemoCutoverDirectory = (Resolve-Path -LiteralPath $StudioDemoCutoverDirectory).Path
+    if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "Studio-Demo-Cutover.py") -PathType Leaf)) {
+        throw "Missing Studio Demo cutover helper."
+    }
+}
+
+Push-Location $studioPath
+try {
+    $sdkVersion = & dotnet --version
+    if ($LASTEXITCODE -ne 0 -or $sdkVersion -notmatch '^([0-9]+)\.' -or [int]$Matches[1] -lt 10) {
+        throw "Studio deployment requires .NET SDK 10 or later available from $studioPath."
+    }
+}
+finally { Pop-Location }
 
 $script:studioPinnedCommonRoot = $null
 $pinnedDependencies = $null
@@ -134,10 +183,8 @@ try {
         Assert-CleanMain -Name $dependency.Name -Path $dependency.Path
     }
 
-    if ($StudioDemoCutoverDirectory -and -not $ExpectedStudioCommit) { throw "Demo cutover requires the exact reviewed Studio main commit." }
     if ($ExpectedStudioCommit) {
-        if ($ExpectedStudioCommit -notmatch '^[a-f0-9]{40}$') { throw "ExpectedStudioCommit must be a full Git SHA." }
-        $actualCommit = (& git -C $studioPath rev-parse HEAD).Trim()
+        $actualCommit = & git -C $studioPath rev-parse HEAD
         if ($LASTEXITCODE -ne 0 -or $actualCommit -ne $ExpectedStudioCommit) { throw "Studio main changed after approval/preparation; deployment stopped." }
     }
     . (Join-Path $PSScriptRoot "Studio-PinnedDependencies.ps1")
@@ -200,10 +247,6 @@ try {
     }
 
     Reset-DotNetBuildServers
-
-    if (-not (Test-Path $deployScript)) {
-        throw "Kratos deployment script not found: $deployScript"
-    }
 
     Write-Host ""
     Write-Host "========================================" -ForegroundColor Cyan
